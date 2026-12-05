@@ -1,24 +1,24 @@
 # Maya
-# 🌸 Maya – AI-Powered Appointment Booking Assistant
+Maya –OUR VOICE AGENT
 
-## 📌 About the Project
+# About the Project
 
 Maya-our voice agent is designed to make scheduling easier, faster, and more convenient. It helps users book appointments, check available time slots, reschedule existing appointments, and cancel bookings through an interactive interface.
 
 Maya aims to simplify appointment management by providing an easy-to-use and intelligent user experience.
 
-## ✨ Key Features
+#Key Features
 
-- 📅 **Book Appointments:** Select a date and available time slot.
-- 🔄 **Reschedule Appointments:** Change an existing appointment.
-- ❌ **Cancel Appointments:** Cancel scheduled appointments.
-- 🕒 **Time Slot Selection:** Choose a convenient appointment time.
-- 💬 **Interactive Interface:** User-friendly interface for appointment management.
-- 🤖 **AI Assistant:** Designed to support conversational appointment assistance.
+-  **Book Appointments:** Select a date and available time slot.
+-  **Reschedule Appointments:** Change an existing appointment.
+-  **Cancel Appointments:** Cancel scheduled appointments.
+-  **Time Slot Selection:** Choose a convenient appointment time.
+-  **Interactive Interface:** User-friendly interface for appointment management.
+- **AI Assistant:** Designed to support conversational appointment assistance.
 
  Mic → Speech-to-Text → AI brain → (Knowledge base / Booking functions + database) → Text-to-Speech → Speaker
 
-## 🛠️ Technologies Used
+##  Technologies Used
 
 - HTML
 - CSS
@@ -48,7 +48,7 @@ mkdir tests
 
 In VS Code, open the folder (File → Open Folder → maya-voice-agent) and create these empty or new files by right-clicking → New File:
 
-## 📂 Project Structure
+## Project Structure
 
 our structure looks like this
 Maya/
@@ -76,7 +76,7 @@ Maya/
 
 
 
-## 🚀 How to Run the Project
+##  How to Run the Project
 
 1. Clone this repository:
 
@@ -98,7 +98,7 @@ pip install -r requirements.txt
 
 6. Open the frontend in your browser.
 
-## 🎯 Project Objective
+##  Project Objective
 
 The main objective of Maya is to simplify appointment scheduling through an intelligent, interactive, and user-friendly system.
 
@@ -106,4 +106,3 @@ The main objective of Maya is to simplify appointment scheduling through an inte
 
 Project: Maya-Our voice agent
 
-Status: Under Development
