@@ -49,6 +49,20 @@ app.get("/appointments", async (req, res) => {
         });
     }
 });
+app.get("/businesses", async (req, res) => {
+    try {
+        const result = await pool.query(
+            "SELECT * FROM businesses ORDER BY id"
+        );
+
+        res.json(result.rows);
+    } catch (error) {
+        console.error("Error fetching businesses:", error.message);
+        res.status(500).json({
+            error: "Failed to fetch businesses"
+        });
+    }
+});
 // Book a new appointment
 app.post("/appointments", async (req, res) => {
     try {
@@ -309,12 +323,14 @@ if (pendingReschedule) {
     pendingBookings.delete(customerPhone);
 
     return res.json({
-        intent: "book",
-        reply: "Your appointment has been booked successfully!",
-        appointment: booking.rows[0]
-    });
+    intent: "book",
+    reply: "Your appointment has been booked successfully!",
+    appointment: booking.rows[0]
+});
 }
-        const response = await genAI.models.generateContent({
+
+
+const response = await genAI.models.generateContent({
             model: "gemini-3.5-flash-lite",
             contents: `
 You are Maya, an AI appointment assistant.
@@ -514,58 +530,10 @@ if (result.intent === "cancel") {
     result.customer_phone &&
     result.appointment_date &&
     result.appointment_time
-) {
-    const timeMatch = result.appointment_time.match(
-        /^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i
-    );
+)
 
-    const appointmentTime = timeMatch
-        ? `${String(
-            (Number(timeMatch[1]) % 12) +
-            (timeMatch[3].toUpperCase() === "PM" ? 12 : 0)
-        ).padStart(2, "0")}:${timeMatch[2] || "00"}`
-        : result.appointment_time;
+  
 
-    pendingBookings.set(result.customer_phone, {
-        customer_name: result.customer_name,
-        customer_phone: result.customer_phone,
-        appointment_date: result.appointment_date,
-        appointment_time: appointmentTime
-    });
-
-    return res.json({
-        intent: "book",
-        confirmed: false,
-        reply: `Please confirm: an appointment for ${result.customer_name} on ${result.appointment_date} at ${appointmentTime}. Should I book it?`
-    });
-} {
-    const timeMatch = result.appointment_time.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
-
-const appointmentTime = timeMatch
-    ? `${String((Number(timeMatch[1]) % 12) + (timeMatch[3].toUpperCase() === "PM" ? 12 : 0)).padStart(2, "0")}:${timeMatch[2] || "00"}`
-    : result.appointment_time;
-    const booking = await pool.query(
-   const booking = await pool.query(
-    `INSERT INTO appointments
-    (customer_name, customer_phone, appointment_date, appointment_time, business_id)
-    VALUES ($1, $2, $3, $4, $5)
-    RETURNING *`,
-    [
-        result.customer_name,
-        result.customer_phone,
-        result.appointment_date,
-        appointmentTime,
-        business_id
-    ]
-
-);
-
-return res.json({
-    intent: "book",
-    reply: "Your appointment has been booked successfully!",
-    appointment: booking.rows[0]
-});
-}
 
         res.json(result);
 
