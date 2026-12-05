@@ -308,17 +308,18 @@ if (pendingReschedule) {
     }
 
     const booking = await pool.query(
-        `INSERT INTO appointments
-        (customer_name, customer_phone, appointment_date, appointment_time)
-        VALUES ($1, $2, $3, $4)
-        RETURNING *`,
-        [
-            pendingBooking.customer_name,
-            pendingBooking.customer_phone,
-            pendingBooking.appointment_date,
-            pendingBooking.appointment_time
-        ]
-    );
+    `INSERT INTO appointments
+    (customer_name, customer_phone, appointment_date, appointment_time, business_id)
+    VALUES ($1, $2, $3, $4, $5)
+    RETURNING *`,
+    [
+        pendingBooking.customer_name,
+        pendingBooking.customer_phone,
+        pendingBooking.appointment_date,
+        pendingBooking.appointment_time,
+        pendingBooking.business_id
+    ]
+);
 
     pendingBookings.delete(customerPhone);
 
@@ -347,7 +348,6 @@ Possible intents:
 Return ONLY valid JSON in this format:
 
 {
-   {
     "intent": "book",
     "confirmed": false,
     "reply": "Your friendly response to the customer",
@@ -358,11 +358,9 @@ Return ONLY valid JSON in this format:
     "existing_appointment_date": null,
     "existing_appointment_time": null,
     "cancel_appointment_date": null,
-    "cancel_appointment_time": null
+    "cancel_appointment_time": null,
     "faq_category": null
 }
-}
-
 Rules:
 1. Extract only details explicitly provided by the customer.
 2. Use null for missing information.
@@ -524,13 +522,38 @@ if (result.intent === "cancel") {
         reply: `Please confirm: should I cancel your appointment on ${result.cancel_appointment_date} at ${result.cancel_appointment_time}?`
     });
 }
-        if (
-    result.intent === "book" &&
-    result.customer_name &&
-    result.customer_phone &&
-    result.appointment_date &&
-    result.appointment_time
-)
+       if (result.intent === "book") {
+    const bookingPhone = result.customer_phone || customerPhone;
+
+    if (
+        !result.customer_name ||
+        !bookingPhone ||
+        !result.appointment_date ||
+        !result.appointment_time
+    ) {
+        return res.json({
+            intent: "book",
+            confirmed: false,
+            reply: "Please provide your name, phone number, preferred appointment date and time."
+        });
+    }
+
+    const appointmentTime = convertTime(result.appointment_time);
+
+    pendingBookings.set(bookingPhone, {
+        customer_name: result.customer_name,
+        customer_phone: bookingPhone,
+        appointment_date: result.appointment_date,
+        appointment_time: appointmentTime,
+        business_id: business_id
+    });
+
+    return res.json({
+        intent: "book",
+        confirmed: false,
+        reply: `Please confirm: should I book your appointment for ${result.appointment_date} at ${appointmentTime}?`
+    });
+}
 
   
 
