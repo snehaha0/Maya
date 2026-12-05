@@ -553,6 +553,7 @@ if (result.intent === "cancel") {
         confirmed: false,
         reply: `Please confirm: should I book your appointment for ${result.appointment_date} at ${appointmentTime}?`
     });
+
 }
 
   
