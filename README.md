@@ -16,6 +16,8 @@ Maya aims to simplify appointment management by providing an easy-to-use and int
 - 💬 **Interactive Interface:** User-friendly interface for appointment management.
 - 🤖 **AI Assistant:** Designed to support conversational appointment assistance.
 
+ Mic → Speech-to-Text → AI brain → (Knowledge base / Booking functions + database) → Text-to-Speech → Speaker
+
 ## 🛠️ Technologies Used
 
 - HTML
@@ -23,6 +25,28 @@ Maya aims to simplify appointment management by providing an easy-to-use and int
 - JavaScript
 - Python
 - PostgreSQL
+
+  2.1: Create the project folder
+
+Open a terminal (in VS Code: Terminal → New Terminal) and run:
+bash
+mkdir maya-voice-agent
+cd maya-voice-agent
+python -m venv venv
+
+Now activate the virtual environment.
+
+Windows: venv\Scripts\activate
+Mac/Linux: source venv/bin/activate
+
+(On Mac/Linux, use python3 instead of python if python isn't found.) You should now see (venv) at the start of your terminal line. Then run:
+
+bash
+pip install pytest
+mkdir app
+mkdir tests
+
+In VS Code, open the folder (File → Open Folder → maya-voice-agent) and create these empty or new files by right-clicking → New File:
 
 ## 📂 Project Structure
 
@@ -57,7 +81,7 @@ Maya/
 1. Clone this repository:
 
 ```bash
-git clone:
+git clone:https://github.com/snehaha0/Maya.git
 ```
 
 2. Open the project folder in VS Code.
