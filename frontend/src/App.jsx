@@ -70,6 +70,12 @@ export default function App() {
       return [];
     }
   });
+  const [businesses, setBusinesses] = useState([]);
+  const [selectedBusinessId, setSelectedBusinessId] = useState('');
+  const [businessError, setBusinessError] = useState('');
+  const selectedBusiness = businesses.find(
+  (business) => String(business.id) === selectedBusinessId
+) || businesses[0];
 
   const [isOpen, setIsOpen] = useState(false);
   const [flow, setFlow] = useState(null);
@@ -86,8 +92,12 @@ export default function App() {
 
   const [status, setStatus] = useState('Tap the mic to start');
   const [heard, setHeard] = useState('');
-  const [listening, setListening] = useState(false);
-  const recRef = useRef(null);
+ const [listening, setListening] = useState(false);
+ const [showVoiceDoctors, setShowVoiceDoctors] = useState(false);
+const recRef = useRef(null);
+const conversationIdRef = useRef(
+  `maya-${Date.now()}-${Math.random().toString(36).slice(2)}`
+);
 
   useEffect(() => {
     try {
@@ -96,6 +106,23 @@ export default function App() {
       // ignore storage errors
     }
   }, [bookings]);
+  useEffect(() => {
+  fetch('http://localhost:5000/businesses')
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error('Failed to load businesses');
+      }
+      return response.json();
+    })
+    .then((data) => {
+      setBusinesses(data);
+      setSelectedBusinessId('2');
+    })
+    .catch((error) => {
+      console.error('Business loading error:', error);
+      setBusinessError('Could not load businesses. Please try again.');
+    });
+}, []);
 
   const isTaken = (d, date, t) =>
     hashStr(d + date + t) % 4 === 0 ||
@@ -135,20 +162,46 @@ export default function App() {
     setStatus('Tap the mic to start');
   };
 
-  const routeVoice = (transcript) => {
-    const t = transcript.toLowerCase();
-    if (/resched|move|change/.test(t)) openFlow('resched');
-    else if (/cancel/.test(t)) openFlow('cancel');
-    else if (/book|appoint|schedule|see a doctor/.test(t)) openFlow('book');
-    else if (/hour|open|location|where|address|time/.test(t)) openFlow('hours');
-    else if (/service|price|cost|offer|how much/.test(t)) openFlow('services');
-    else {
-      const m = 'Sorry, I didn’t catch that. Try “book an appointment”.';
-      setStatus(m);
-      speak(m);
-    }
-  };
+  const routeVoice = async (transcript) => {
+  const message = transcript.trim();
+  if (!message) return;
 
+  setStatus('Maya is thinking...');
+
+  try {
+    const response = await fetch('http://localhost:5000/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+     body: JSON.stringify({
+  message,
+  business_id: 2,
+  customer_phone: phone.trim() || null,
+  conversation_id: conversationIdRef.current,
+}),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Maya could not process your message.');
+    }
+
+    if (data.customer_phone) {
+      setPhone(data.customer_phone);
+    }
+
+    setStatus(data.reply || 'I received your message.');
+    setShowVoiceDoctors(
+  data.reply?.toLowerCase().includes('which doctor') || false
+);
+    speak(data.reply || 'I received your message.');
+  } catch (error) {
+    console.error('Maya chat error:', error);
+    setStatus('Sorry, I could not connect to Maya. Please try again.');
+  }
+};
   const handleMicClick = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
@@ -178,24 +231,51 @@ export default function App() {
     rec.start();
   };
 
-  const handleConfirmBook = async () => {
-    if (!name.trim()) {
-      setErr('Please enter your name.');
-      return;
+ 
+const handleConfirmBook = async () => {
+  if (!name.trim()) {
+    setErr('Please enter your name.');
+    return;
+  }
+
+  if (!/^\+?\d[\d\s-]{7,}$/.test(phone.trim())) {
+    setErr('Please enter a valid phone number.');
+    return;
+  }
+
+  setErr('');
+
+  const newBooking = {
+    id: Date.now(),
+    doc: selectedDoc,
+    date: selectedDate,
+    time: selectedTime,
+    name: name.trim(),
+    phone: phone.trim(),
+  };
+
+  try {
+    const response = await fetch('http://localhost:5000/appointments', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        customer_name: newBooking.name,
+        customer_phone: newBooking.phone,
+        appointment_date: newBooking.date,
+        appointment_time: newBooking.time,
+        status: 'booked',
+        business_id: 2,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Could not save your appointment.');
     }
-    if (!/^\+?\d[\d\s-]{7,}$/.test(phone.trim())) {
-      setErr('Please enter a valid phone number.');
-      return;
-    }
-    setErr('');
-    const newBooking = {
-      id: Date.now(),
-      doc: selectedDoc,
-      date: selectedDate,
-      time: selectedTime,
-      name: name.trim(),
-      phone: phone.trim(),
-    };
+
     setBookings((prev) => [...prev, newBooking]);
     setResult(newBooking);
     setStep('done');
@@ -208,25 +288,15 @@ export default function App() {
       ' at ' +
       fmtT(newBooking.time) +
       '.';
+
     setStatus(msg);
     speak(msg);
 
-    try {
-      await fetch('http://localhost:5000/appointments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customer_name: newBooking.name,
-          customer_phone: newBooking.phone,
-          appointment_date: newBooking.date,
-          appointment_time: newBooking.time,
-          status: 'booked',
-        }),
-      });
-    } catch {
-      // Backend offline fallback handled by localStorage
-    }
-  };
+  } catch (error) {
+    console.error('Booking error:', error);
+    setErr(error.message || 'Unable to book your appointment. Please try again.');
+  }
+};
 
   const handleConfirmMove = () => {
     let updatedBooking = null;
@@ -376,6 +446,7 @@ export default function App() {
           </div>
         </div>
         <p className="hint">Tap a feature, or just say it out loud.</p>
+       
         <button className="feat" onClick={() => openFlow('book')}>
           <i>📅</i>
           <div>
@@ -416,7 +487,7 @@ export default function App() {
       <main>
         <h2>Hello, I’m Maya.</h2>
         <p className="sub">
-          Sunrise Dental Clinic. Tap the mic and talk to me like you would on a phone call.
+         {selectedBusiness?.business_name || 'Maya'}. Tap the mic and talk to me like you would on a phone call.
         </p>
         <button
           className={'mic' + (listening ? ' on' : '')}
@@ -426,7 +497,28 @@ export default function App() {
           🎙
         </button>
         <div id="status">{status}</div>
-        <div id="heard">{heard}</div>
+<div id="heard">{heard}</div>
+
+{showVoiceDoctors && (
+  <div className="docs">
+    {DOCS.map((d) => (
+      <button
+        key={d.id}
+        className="doc"
+        onClick={() => {
+          setShowVoiceDoctors(false);
+          routeVoice(d.n);
+        }}
+      >
+        <div className="av">{d.i}</div>
+        <div>
+          <b>{d.n}</b>
+          <span>{d.r}</span>
+        </div>
+      </button>
+    ))}
+  </div>
+)}
       </main>
 
       <div id="ov" className={isOpen ? 'open' : ''} onClick={(e) => e.target.id === 'ov' && closeModal()}>
@@ -454,11 +546,13 @@ export default function App() {
                 </li>
               </ul>
               <div className="sum">
-                Sunrise Dental Clinic
-                <br />
-                12 Lake Road, Vasai West
-                <br />
-                Phone: +91 98765 43210
+                {selectedBusiness?.business_name}
+<br />
+{selectedBusiness?.address}
+<br />
+Phone: {selectedBusiness?.phone}
+<br />
+{selectedBusiness?.opening_hours}
               </div>
             </>
           )}
