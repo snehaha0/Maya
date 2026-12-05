@@ -105,7 +105,7 @@ const conversationIdRef = useRef(
     }
   }, [bookings]);
   useEffect(() => {
-  fetch('http://localhost:5000/businesses')
+  fetch('https://maya-backend-hfhv.onrender.com/businesses')
     .then((response) => {
       if (!response.ok) {
         throw new Error('Failed to load businesses');
@@ -166,7 +166,7 @@ const conversationIdRef = useRef(
   setStatus('Maya is thinking...');
 
   try {
-    const response = await fetch('http://localhost:5000/chat', {
+    const response = await fetch('https://maya-backend-hfhv.onrender.com/chat', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -261,7 +261,7 @@ const handleConfirmBook = async () => {
   };
 
   try {
-    const response = await fetch('http://localhost:5000/appointments', {
+    const response = await fetch('https://maya-backend-hfhv.onrender.com/appointments', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -315,7 +315,7 @@ setStep('const handleConfirmDone');
       setErr('');
 
       const response = await fetch(
-        `http://localhost:5000/appointments?customer_phone=${encodeURIComponent(phone.trim())}&business_id=2`
+        `https://maya-backend-hfhv.onrender.com/appointments?customer_phone=${encodeURIComponent(phone.trim())}&business_id=2`
       );
 
       const data = await response.json();
@@ -359,7 +359,7 @@ setStep('const handleConfirmDone');
       setErr('');
 
       const response = await fetch(
-        `http://localhost:5000/appointments/${editId}`,
+        `https://maya-backend-hfhv.onrender.com/appointments/${editId}`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -405,7 +405,7 @@ setStep('const handleConfirmDone');
       setErr('');
 
       const response = await fetch(
-        `http://localhost:5000/appointments/${editId}`,
+        `https://maya-backend-hfhv.onrender.com/appointments/${editId}`,
         {
           method: 'DELETE',
           headers: {
