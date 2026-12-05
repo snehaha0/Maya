@@ -38,8 +38,22 @@ app.get("/", (req, res) => {
 // Get all appointments
 app.get("/appointments", async (req, res) => {
     try {
+        const { customer_phone, business_id } = req.query;
+
+        if (!customer_phone || !business_id) {
+            return res.status(400).json({
+                error: "Customer phone and business ID are required"
+            });
+        }
+
         const result = await pool.query(
-            "SELECT * FROM appointments ORDER BY appointment_date, appointment_time"
+            `SELECT id, customer_name, customer_phone,
+                    appointment_date, appointment_time,
+                    doctor_name, status, business_id
+             FROM appointments
+             WHERE customer_phone = $1 AND business_id = $2
+             ORDER BY appointment_date, appointment_time`,
+            [customer_phone, business_id]
         );
 
         res.json(result.rows);
@@ -119,9 +133,9 @@ RETURNING *`,
 app.put("/appointments/:id", async (req, res) => {
     try {
         const { id } = req.params;
-        const { appointment_date, appointment_time } = req.body;
+        const { appointment_date, appointment_time, customer_phone } = req.body;
 
-        if (!appointment_date || !appointment_time) {
+       if (!appointment_date || !appointment_time || !customer_phone) {
             return res.status(400).json({
                 error: "New appointment date and time are required"
             });
@@ -131,9 +145,9 @@ app.put("/appointments/:id", async (req, res) => {
             `UPDATE appointments
              SET appointment_date = $1,
                  appointment_time = $2
-             WHERE id = $3 AND status = 'booked'
+             WHERE id = $3 AND status = 'booked' AND customer_phone = $4
              RETURNING *`,
-            [appointment_date, appointment_time, id]
+           [appointment_date, appointment_time, id, customer_phone]
         );
 
         if (result.rows.length === 0) {
@@ -507,6 +521,7 @@ if (
         reply: "Of course! You can speak with our clinic team at 9000000002. They will be happy to assist you."
     });
 }
+    
 if (result.intent === "faq") {
     return res.json({
         intent: "faq",

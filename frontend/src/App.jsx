@@ -13,12 +13,9 @@ const TIMES = [
 ];
 
 const SERVICES = [
-  ['Check-up and cleaning', '₹600'],
-  ['Tooth filling', '₹1,200'],
-  ['Root canal treatment', '₹4,500'],
-  ['Teeth whitening', '₹5,000'],
-  ['Braces consultation', '₹500'],
-  ['Tooth extraction', '₹900'],
+  'Dental Checkup',
+  'Cleaning',
+  'Consultation',
 ];
 
 const keyOf = (d) =>
@@ -92,6 +89,7 @@ export default function App() {
 
   const [status, setStatus] = useState('Tap the mic to start');
   const [heard, setHeard] = useState('');
+  const [chatInput, setChatInput] = useState('');
  const [listening, setListening] = useState(false);
  const [showVoiceDoctors, setShowVoiceDoctors] = useState(false);
 const recRef = useRef(null);
@@ -142,8 +140,7 @@ const conversationIdRef = useRef(
     setResult(null);
 
     if (f === 'book') setStep('doctor');
-    else if (f === 'resched' || f === 'cancel') setStep('pick');
-    else setStep('info');
+   else if (f === 'resched' || f === 'cancel') setStep('lookup');
 
     setIsOpen(true);
     const msgs = {
@@ -201,6 +198,15 @@ const conversationIdRef = useRef(
     console.error('Maya chat error:', error);
     setStatus('Sorry, I could not connect to Maya. Please try again.');
   }
+};
+const handleTextChat = (e) => {
+  e.preventDefault();
+
+  const message = chatInput.trim();
+  if (!message) return;
+
+  setChatInput('');
+  routeVoice(message);
 };
   const handleMicClick = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -276,10 +282,17 @@ const handleConfirmBook = async () => {
       throw new Error(data.error || 'Could not save your appointment.');
     }
 
-    setBookings((prev) => [...prev, newBooking]);
-    setResult(newBooking);
-    setStep('done');
+      const savedBooking = {
+      ...newBooking,
+      id: data.appointment.id,
+    };
 
+    setBookings((prev) => [...prev, savedBooking]);
+    setResult(savedBooking);
+    setStep('done');
+setBookings((prev) => [...prev, savedBooking]);
+setResult(savedBooking);
+setStep('const handleConfirmDone');
     const msg =
       'Booked with ' +
       getDoc(newBooking.doc).n +
@@ -297,33 +310,130 @@ const handleConfirmBook = async () => {
     setErr(error.message || 'Unable to book your appointment. Please try again.');
   }
 };
+  const loadCustomerAppointments = async () => {
+    try {
+      setErr('');
 
-  const handleConfirmMove = () => {
-    let updatedBooking = null;
-    setBookings((prev) =>
-      prev.map((b) => {
-        if (b.id === editId) {
-          updatedBooking = { ...b, date: selectedDate, time: selectedTime };
-          return updatedBooking;
+      const response = await fetch(
+        `http://localhost:5000/appointments?customer_phone=${encodeURIComponent(phone.trim())}&business_id=2`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Could not find appointments.');
+      }
+
+      const activeBookings = data
+        .filter((a) => a.status === 'booked')
+        .map((a) => {
+          const dateObj = new Date(a.appointment_date);
+
+          const date = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kolkata',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).format(dateObj);
+
+          return {
+            id: a.id,
+            name: a.customer_name,
+            phone: a.customer_phone,
+            doc: DOCS.find((d) => d.n === a.doctor_name)?.id,
+            date,
+            time: String(a.appointment_time).slice(0, 5),
+          };
+        });
+
+      setBookings(activeBookings);
+      setStep('pick');
+      } catch (error) {
+      console.error('Appointment lookup error:', error);
+      setErr(error.message || 'Unable to load appointments.');
+    }
+  };
+
+  const handleConfirmMove = async () => {
+    try {
+      setErr('');
+
+      const response = await fetch(
+        `http://localhost:5000/appointments/${editId}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            appointment_date: selectedDate,
+            appointment_time: selectedTime,
+            customer_phone: phone.trim(),
+          }),
         }
-        return b;
-      })
-    );
-    setResult(updatedBooking);
-    setStep('done');
-    const msg = 'Moved to ' + fmtD(selectedDate) + ' at ' + fmtT(selectedTime) + '.';
-    setStatus(msg);
-    speak(msg);
-  };
+      );
 
-  const handleCancelBooking = () => {
-    setBookings((prev) => prev.filter((b) => b.id !== editId));
-    setStep('cancelled');
-    const msg = 'Your appointment has been cancelled.';
-    setStatus(msg);
-    speak(msg);
-  };
+      const data = await response.json();
 
+      if (!response.ok) {
+        throw new Error(data.error || 'Could not reschedule appointment.');
+      }
+
+      const updatedBooking = {
+        ...bookings.find((b) => b.id === editId),
+        date: selectedDate,
+        time: selectedTime,
+      };
+
+      setBookings((prev) =>
+        prev.map((b) => b.id === editId ? updatedBooking : b)
+      );
+
+      setResult(updatedBooking);
+      setStep('done');
+
+      const msg = 'Moved to ' + fmtD(selectedDate) + ' at ' + fmtT(selectedTime) + '.';
+      setStatus(msg);
+      speak(msg);
+    } catch (error) {
+      console.error('Rescheduling error:', error);
+      setErr(error.message || 'Unable to reschedule.');
+    }
+  };
+    
+
+   const handleCancelBooking = async () => {
+    try {
+      setErr('');
+
+      const response = await fetch(
+        `http://localhost:5000/appointments/${editId}`,
+        {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            customer_phone: phone.trim(),
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Could not cancel appointment.');
+      }
+
+      setBookings((prev) => prev.filter((b) => b.id !== editId));
+      setStep('cancelled');
+
+      const msg = 'Your appointment has been cancelled.';
+      setStatus(msg);
+      speak(msg);
+    } catch (error) {
+      console.error('Cancellation error:', error);
+      setErr(error.message || 'Unable to cancel appointment.');
+    }
+  };
   const renderCrumbs = () => {
     const items = [
       selectedDoc && getDoc(selectedDoc)?.n,
@@ -498,6 +608,17 @@ const handleConfirmBook = async () => {
         </button>
         <div id="status">{status}</div>
 <div id="heard">{heard}</div>
+<form className="chat-form" onSubmit={handleTextChat}>
+  <input
+    type="text"
+    value={chatInput}
+    onChange={(e) => setChatInput(e.target.value)}
+    placeholder="Type your message to Maya..."
+  />
+  <button type="submit" disabled={!chatInput.trim()}>
+    Send
+  </button>
+</form>
 
 {showVoiceDoctors && (
   <div className="docs">
@@ -534,12 +655,9 @@ const handleConfirmBook = async () => {
               <ul className="list">
                 <li>
                   <span>Monday to Saturday</span>
-                  <b>9:00 am – 6:00 pm</b>
+                  <b>9:00 am – 7:00 pm</b>
                 </li>
-                <li>
-                  <span>Lunch break</span>
-                  <b>1:00 – 2:00 pm</b>
-                </li>
+                
                 <li>
                   <span>Sunday</span>
                   <b>Closed</b>
@@ -558,20 +676,50 @@ Phone: {selectedBusiness?.phone}
           )}
 
           {flow === 'services' && (
+  <>
+    <h3>Our Services</h3>
+    <p className="lead">Please contact our clinic for service details and pricing.</p>
+    <ul className="list">
+      {SERVICES.map((srv) => (
+        <li key={srv}>
+          <span>{srv}</span>
+        </li>
+      ))}
+    </ul>
+  </>
+)}          {(flow === 'resched' || flow === 'cancel') && step === 'lookup' && (
             <>
-              <h3>Services and prices</h3>
-              <p className="lead">Starting prices. Your doctor confirms the final cost.</p>
-              <ul className="list">
-                {SERVICES.map(([srv, price]) => (
-                  <li key={srv}>
-                    <span>{srv}</span>
-                    <b>{price}</b>
-                  </li>
-                ))}
-              </ul>
+              <h3>
+                {flow === 'cancel' ? 'Cancel an appointment' : 'Reschedule appointment'}
+              </h3>
+              <p className="lead">
+                Enter the phone number used when booking your appointment.
+              </p>
+
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                loadCustomerAppointments();
+              }}>
+                <label htmlFor="lookupPhone">Phone number</label>
+                <input
+                  id="lookupPhone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Enter your phone number"
+                  required
+                />
+
+                {err && <p className="error">{err}</p>}
+
+                <div className="row">
+                  <button className="btn" type="submit" disabled={!phone.trim()}>
+                    Find my appointments
+                  </button>
+                </div>
+              </form>
             </>
           )}
-
           {(flow === 'book' || step === 'date' || step === 'time' || (step === 'done' && flow === 'resched')) && (
             <>
               {step === 'doctor' && (
