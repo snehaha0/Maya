@@ -51,11 +51,30 @@ const hashStr = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0,
 const speak = (t) => {
   try {
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t);
-    u.lang = 'en-IN';
-    window.speechSynthesis.speak(u);
+
+    const speakWithFemaleVoice = () => {
+      const u = new SpeechSynthesisUtterance(t);
+      const voices = window.speechSynthesis.getVoices();
+
+      const femaleVoice =
+        voices.find(v => v.name === 'Google UK English Female') ||
+        voices.find(v => v.name.includes('Zira'));
+
+      if (femaleVoice) {
+        u.voice = femaleVoice;
+        u.lang = femaleVoice.lang;
+      }
+
+      window.speechSynthesis.speak(u);
+    };
+
+    if (window.speechSynthesis.getVoices().length) {
+      speakWithFemaleVoice();
+    } else {
+      window.speechSynthesis.onvoiceschanged = speakWithFemaleVoice;
+    }
   } catch (e) {
-    // ignore speech synthesis errors
+    console.error('Speech error:', e);
   }
 };
 
@@ -105,7 +124,7 @@ const conversationIdRef = useRef(
     }
   }, [bookings]);
   useEffect(() => {
-  fetch('https://maya-backend-hfhv.onrender.com/businesses')
+  fetch('http://localhost:5000/businesses')
     .then((response) => {
       if (!response.ok) {
         throw new Error('Failed to load businesses');
@@ -166,7 +185,7 @@ const conversationIdRef = useRef(
   setStatus('Maya is thinking...');
 
   try {
-    const response = await fetch('https://maya-backend-hfhv.onrender.com/chat', {
+    const response = await fetch('http://localhost:5000/chat', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -261,7 +280,7 @@ const handleConfirmBook = async () => {
   };
 
   try {
-    const response = await fetch('https://maya-backend-hfhv.onrender.com/appointments', {
+    const response = await fetch('http://localhost:5000/appointments', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -315,7 +334,7 @@ setStep('const handleConfirmDone');
       setErr('');
 
       const response = await fetch(
-        `https://maya-backend-hfhv.onrender.com/appointments?customer_phone=${encodeURIComponent(phone.trim())}&business_id=2`
+        `http://localhost:5000/appointments?customer_phone=${encodeURIComponent(phone.trim())}&business_id=2`
       );
 
       const data = await response.json();
@@ -359,7 +378,7 @@ setStep('const handleConfirmDone');
       setErr('');
 
       const response = await fetch(
-        `https://maya-backend-hfhv.onrender.com/appointments/${editId}`,
+        `http://localhost:5000/appointments/${editId}`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -405,7 +424,7 @@ setStep('const handleConfirmDone');
       setErr('');
 
       const response = await fetch(
-        `https://maya-backend-hfhv.onrender.com/appointments/${editId}`,
+        `http://localhost:5000/appointments/${editId}`,
         {
           method: 'DELETE',
           headers: {
@@ -938,3 +957,6 @@ Phone: {selectedBusiness?.phone}
     </div>
   );
 }
+
+
+
