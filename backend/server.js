@@ -499,7 +499,14 @@ const convertDate = (value) => {
 
     return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 };
-
+if (
+    /human|real person|representative|talk to someone|speak to someone|staff|receptionist/i.test(message)
+) {
+    return res.json({
+        intent: "human_handoff",
+        reply: "Of course! You can speak with our clinic team at 9000000002. They will be happy to assist you."
+    });
+}
 if (result.intent === "faq") {
     return res.json({
         intent: "faq",
